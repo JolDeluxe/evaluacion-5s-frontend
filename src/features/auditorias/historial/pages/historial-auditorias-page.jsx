@@ -1,16 +1,14 @@
-
 import { useEffect, useState, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 import { Card, CardBody } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { SectionTabs } from '@/components/ui/section-tabs';
-import { SelectorMesNavegacion } from '@/components/ui/selector-mes-navegacion';
+import { CumplimientoChip } from '@/features/cumplimientos/components/cumplimiento-chip';
 import { apiClient } from '@/lib/api/api-client';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-
-// ─── Constants ────────────────────────────────────────────────────────────────
 
 const MESES = [
   'Enero',
@@ -27,158 +25,98 @@ const MESES = [
   'Diciembre',
 ];
 
-const MESES_CORTOS = [
-  'Ene',
-  'Feb',
-  'Mar',
-  'Abr',
-  'May',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dic',
-];
+const construirCorteInfo = (asig) => {
+  if (!asig) return null;
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+  const envio = asig.objetivoAuditoria?.envioResultado;
+  const realizada = asig.realizada === true || Boolean(envio && !envio.invalidadoEn);
+  const chip =
+    asig.estadoChip ||
+    (realizada
+      ? asig.realizadaATiempo
+        ? 'A_TIEMPO'
+        : 'TARDE'
+      : asig.infoPeriodo?.status === 'CERRADA' || asig.infoPeriodo?.status === 'NO_REALIZADA'
+        ? 'NO_REALIZADA'
+        : 'PENDIENTE');
 
-const fechaCorta = (fechaStr) => {
-  if (!fechaStr) return '';
-
-  const d = new Date(fechaStr);
-
-  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()].toLowerCase()}`;
+  return {
+    chip,
+    estadoChip: chip,
+    calificacion: asig.porcentaje ?? (realizada ? envio?.porcentaje : null),
+    realizadaATiempo: asig.realizadaATiempo,
+    fechaRealizacion: asig.fechaRealizacion ?? (realizada ? (envio?.verificadoEn ?? envio?.finalizadoEn ?? asig.completadoEn) : null),
+    esApoyo: asig.ejecutadoPorApoyo === true,
+    ejecutorReal: asig.ejecutadoPorApoyo && asig.nombreEjecutor
+      ? { nombre: asig.nombreEjecutor, esApoyo: true }
+      : null,
+  };
 };
 
-const obtenerCierrePeriodo = (anio, mes, periodo) => {
-  if (!anio || !mes || !periodo) return null;
-
-  const ultimoDiaMes = new Date(anio, mes, 0).getDate();
-  const diaCierre = periodo === 1 ? 15 : ultimoDiaMes;
-
-  return new Date(anio, mes - 1, diaCierre, 23, 59, 59, 999);
-};
-
-// ─── Period Cell Component ────────────────────────────────────────────────────
-
-// ─── Period Cell Component ────────────────────────────────────────────────────
-
-import { obtenerEstadoVisualAuditoria } from '@/features/auditorias/shared/utils/estados-auditoria';
-
-import { EstadoBadge } from '@/features/auditorias/shared/components/estado-badge';
-
-function EstadoAuditoriaHistorial({
-  asig,
-  align = 'center',
-  programado = false,
-  periodo,
-  anio,
-  mes,
-  currentUserId,
-}) {
-  const isStart = align === 'start';
-  const containerClass = isStart ? 'flex flex-col items-start text-left gap-0.5' : 'flex flex-col items-center text-center gap-0.5';
-
+function CeldaPeriodoHistorial({ asig, currentUserId, align = 'center' }) {
   if (!asig) {
-    if (programado) {
-      const cierrePeriodo = obtenerCierrePeriodo(anio, mes, periodo);
-      const estaCerrado = cierrePeriodo ? new Date() > cierrePeriodo : false;
-      const label = estaCerrado ? 'No realizada' : 'Pendiente';
-      const badgeClass = estaCerrado
-        ? 'bg-rose-50 border-rose-200 text-rose-700 font-bold'
-        : 'bg-slate-50 border-slate-200 text-slate-600 font-bold';
-
-      return (
-        <div className={containerClass}>
-          <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] leading-none ${badgeClass}`}>
-            {label}
-          </span>
-        </div>
-      );
-    }
-
     return <span className="text-xs font-bold text-slate-300">—</span>;
   }
 
-  const { infoPeriodo, objetivoAuditoria } = asig;
-  const envio = objetivoAuditoria?.envioResultado;
-  const realizada = asig.realizada === true || Boolean(envio && !envio.invalidadoEn);
-  const realizadaATiempo = Boolean(
-    asig.realizadaATiempo ??
-    (envio?.realizadaATiempo ?? (
-      envio?.verificadoEn && objetivoAuditoria?.terminaEn
-        ? new Date(envio.verificadoEn) <= new Date(objetivoAuditoria.terminaEn)
-        : false
-    )),
-  );
-  const porcentaje = asig.porcentaje ?? envio?.porcentaje;
-  const pct = porcentaje != null && !Number.isNaN(Number(porcentaje))
-    ? `${Number(porcentaje).toFixed(2)}%`
-    : '0.00%';
-  const ejecutadoPorApoyo = asig.ejecutadoPorApoyo === true;
-  const esInvitado = asig.esInvitado === true || Boolean(envio?.enlaceInvitadoId);
-  const nombreEjecutor = asig.nombreEjecutor || envio?.enviadoPorUsuario?.nombre || 'Sin nombre';
-
+  const corteInfo = construirCorteInfo(asig);
   const esOtroAuditor = asig.auditorId && currentUserId && asig.auditorId !== currentUserId;
   const nombreAuditor = asig.auditor?.nombre;
+  const ejecutadoPorApoyo = asig.ejecutadoPorApoyo === true;
+  const nombreEjecutor = asig.nombreEjecutor;
+  const esInvitado = asig.esInvitado === true;
 
-  if (realizada) {
-    const fecha = fechaCorta(asig.completadoEn || envio?.verificadoEn);
-    const label = `${realizadaATiempo ? 'Realizada' : 'Realizada Tarde'} · ${pct}`;
-    const badgeClass = realizadaATiempo
-      ? 'bg-emerald-50 border-emerald-200 text-emerald-700 font-bold'
-      : 'bg-amber-50 border-amber-200 text-amber-700 font-bold';
-
-    return (
-      <div className={containerClass}>
-        <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] leading-none ${badgeClass}`}>
-          {label}
-        </span>
-        {esOtroAuditor && nombreAuditor && (
-          <p className="text-[11px] font-semibold text-slate-500">
-            ({nombreAuditor})
-          </p>
-        )}
-        {ejecutadoPorApoyo && (
-          <p className="text-[11px] font-semibold text-slate-500">
-            (Apoyo: {nombreEjecutor})
-          </p>
-        )}
-        {esInvitado && (
-          <p className="text-[11px] font-semibold text-slate-500">
-            (Enlace invitado)
-          </p>
-        )}
-        {!ejecutadoPorApoyo && !esInvitado && fecha && (
-          <p className="text-[11px] font-semibold text-slate-400">{fecha}</p>
-        )}
-      </div>
-    );
-  }
-
-  const estaCerrado = infoPeriodo?.status === 'CERRADA' || infoPeriodo?.status === 'NO_REALIZADA';
-  const label = estaCerrado ? 'No realizada' : 'Pendiente';
-  const badgeClass = estaCerrado
-    ? 'bg-rose-50 border-rose-200 text-rose-700 font-bold'
-    : 'bg-slate-50 border-slate-200 text-slate-600 font-bold';
+  const alignClass = align === 'start' ? 'items-start text-left' : 'items-center text-center';
 
   return (
-    <div className={containerClass}>
-      <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] leading-none ${badgeClass}`}>
-        {label}
-      </span>
+    <div className={`flex flex-col gap-0.5 ${alignClass}`}>
+      <CumplimientoChip corteInfo={corteInfo} />
+      {ejecutadoPorApoyo && nombreEjecutor && (
+        <span className="text-[10px] font-semibold text-amber-700/80">
+          Apoyo: {nombreEjecutor}
+        </span>
+      )}
+      {esInvitado && (
+        <span className="text-[10px] font-semibold text-slate-500">
+          Enlace invitado
+        </span>
+      )}
       {esOtroAuditor && nombreAuditor && (
-        <p className="text-[11px] font-semibold text-slate-400">
+        <span className="text-[10px] font-semibold text-slate-400">
           ({nombreAuditor})
-        </p>
+        </span>
       )}
     </div>
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+function SelectorAnio({ anio, onChange }) {
+  const anioActual = new Date().getFullYear();
+
+  return (
+    <div className="inline-flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm w-full sm:w-auto">
+      <button
+        type="button"
+        onClick={() => onChange(anio - 1)}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+        aria-label="Año anterior"
+      >
+        <Icon name="chevron_left" size="sm" />
+      </button>
+      <span className="min-w-[80px] text-center text-sm font-black tracking-wide text-slate-900">
+        {anio}
+      </span>
+      <button
+        type="button"
+        disabled={anio >= anioActual}
+        onClick={() => onChange(anio + 1)}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35"
+        aria-label="Año siguiente"
+      >
+        <Icon name="chevron_right" size="sm" />
+      </button>
+    </div>
+  );
+}
 
 export function HistorialAuditoriasPage() {
   const isDesktop = useIsDesktop();
@@ -186,46 +124,38 @@ export function HistorialAuditoriasPage() {
   const currentUserId = user?.id;
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const ahora = new Date();
-
-  // Default to current month/year when no params provided
-  const anioActual = ahora.getFullYear();
-  const mesActual = ahora.getMonth() + 1;
-
-  const filtroAnio = parseInt(searchParams.get('anio') || String(anioActual), 10);
-  const filtroMes = parseInt(searchParams.get('mes') || String(mesActual), 10);
+  const anioActual = new Date().getFullYear();
+  const parsedAnio = parseInt(searchParams.get('anio') || String(anioActual), 10);
+  const filtroAnio = Number.isInteger(parsedAnio) && parsedAnio >= 2020 && parsedAnio <= 2100
+    ? parsedAnio
+    : anioActual;
 
   const [historial, setHistorial] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Ensure URL always has anio+mes so filters are always explicit
+  // Normalizar URL a ?anio=YYYY (sin forzar mes)
   useEffect(() => {
     const paramAnio = searchParams.get('anio');
     const paramMes = searchParams.get('mes');
-
-    if (!paramAnio || !paramMes) {
-      const params = new URLSearchParams(searchParams);
-      if (!paramAnio) params.set('anio', String(anioActual));
-      if (!paramMes) params.set('mes', String(mesActual));
-
-      setSearchParams(params, { replace: true });
+    if (!paramAnio || paramMes) {
+      const next = new URLSearchParams();
+      next.set('anio', String(filtroAnio));
+      setSearchParams(next, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fetch all records for the selected month (no pagination)
+  // Cargar todo el historial del año seleccionado
   useEffect(() => {
     let active = true;
 
     async function fetchHistory() {
       setLoading(true);
-
       try {
-        const queryParams = new URLSearchParams();
-        queryParams.set('tipoBandeja', 'HISTORIAL');
-        queryParams.set('anio', String(filtroAnio));
-        queryParams.set('mes', String(filtroMes));
-
+        const queryParams = new URLSearchParams({
+          tipoBandeja: 'HISTORIAL',
+          anio: String(filtroAnio),
+        });
         const res = await apiClient.get(`/asignaciones?${queryParams.toString()}`);
 
         if (active) {
@@ -235,79 +165,125 @@ export function HistorialAuditoriasPage() {
       } catch (err) {
         console.error('Error fetching history:', err);
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
     fetchHistory();
-
     return () => {
       active = false;
     };
-  }, [filtroAnio, filtroMes]);
+  }, [filtroAnio]);
 
-  // ─── Group by area, slot P1 and P2 ─────────────────────────────────────────
-
-  const areaMap = useMemo(() => {
-    const map = {};
+  // Agrupar por mes (más reciente arriba) y dentro de cada mes por área
+  const mesesAgrupados = useMemo(() => {
+    const porMes = new Map();
 
     historial.forEach((item) => {
+      const anio = item.objetivoAuditoria?.anio ?? filtroAnio;
+      const mes = item.objetivoAuditoria?.mes;
+      if (!mes) return;
+
+      const mesKey = `${anio}-${String(mes).padStart(2, '0')}`;
+      if (!porMes.has(mesKey)) {
+        porMes.set(mesKey, {
+          key: mesKey,
+          anio,
+          mes,
+          titulo: `${MESES[mes - 1].toUpperCase()} ${anio}`,
+          areasMap: new Map(),
+          items: [],
+        });
+      }
+
+      const grupo = porMes.get(mesKey);
+      grupo.items.push(item);
+
       const nombre =
         item.objetivoAuditoria?.area?.nombre ??
         item.objetivoAuditoria?.nombreAreaSnapshot ??
         'SIN ÁREA';
-
       const corte = item.objetivoAuditoria?.periodo ?? 1;
 
-      if (!map[nombre]) {
-        map[nombre] = {
+      if (!grupo.areasMap.has(nombre)) {
+        grupo.areasMap.set(nombre, {
           nombre,
           p1: null,
           p2: null,
-        };
+          ultimaFechaMs: 0,
+        });
+      }
+
+      const fila = grupo.areasMap.get(nombre);
+      const fechaMs = item.fechaRealizacion ? new Date(item.fechaRealizacion).getTime() : 0;
+      if (fechaMs > fila.ultimaFechaMs) {
+        fila.ultimaFechaMs = fechaMs;
       }
 
       if (corte === 1) {
-        if (!map[nombre].p1 || item.realizada || item.estado === 'COMPLETADA') {
-          map[nombre].p1 = item;
+        if (!fila.p1 || item.realizada || item.estado === 'COMPLETADA') {
+          fila.p1 = item;
         }
       } else if (corte === 2) {
-        if (!map[nombre].p2 || item.realizada || item.estado === 'COMPLETADA') {
-          map[nombre].p2 = item;
+        if (!fila.p2 || item.realizada || item.estado === 'COMPLETADA') {
+          fila.p2 = item;
         }
       }
     });
 
-    // Sort A→Z (es-MX)
-    return Object.values(map).sort((a, b) =>
-      a.nombre.localeCompare(b.nombre, 'es-MX', { sensitivity: 'base' }),
+    return [...porMes.values()]
+      .sort((a, b) => (b.anio - a.anio) || (b.mes - a.mes))
+      .map((grupo) => {
+        const areas = [...grupo.areasMap.values()].sort((a, b) => {
+          if (b.ultimaFechaMs !== a.ultimaFechaMs) return b.ultimaFechaMs - a.ultimaFechaMs;
+          return a.nombre.localeCompare(b.nombre, 'es-MX', { sensitivity: 'base' });
+        });
+
+        let aTiempo = 0;
+        let tarde = 0;
+        let pendientes = 0;
+        let noRealizadas = 0;
+
+        for (const area of areas) {
+          for (const slot of [area.p1, area.p2]) {
+            if (!slot) continue;
+            const info = construirCorteInfo(slot);
+            if (info?.chip === 'A_TIEMPO') aTiempo += 1;
+            else if (info?.chip === 'TARDE') tarde += 1;
+            else if (info?.chip === 'NO_REALIZADA') noRealizadas += 1;
+            else if (info?.chip === 'PENDIENTE') pendientes += 1;
+          }
+        }
+
+        return {
+          key: grupo.key,
+          anio: grupo.anio,
+          mes: grupo.mes,
+          titulo: grupo.titulo,
+          areas,
+          resumen: {
+            totalAreas: areas.length,
+            aTiempo,
+            tarde,
+            pendientes,
+            noRealizadas,
+          },
+        };
+      });
+  }, [historial, filtroAnio]);
+
+  const resumenAnual = useMemo(() => {
+    return mesesAgrupados.reduce(
+      (acc, m) => ({
+        meses: acc.meses + 1,
+        aTiempo: acc.aTiempo + m.resumen.aTiempo,
+        tarde: acc.tarde + m.resumen.tarde,
+        pendientes: acc.pendientes + m.resumen.pendientes,
+        noRealizadas: acc.noRealizadas + m.resumen.noRealizadas,
+      }),
+      { meses: 0, aTiempo: 0, tarde: 0, pendientes: 0, noRealizadas: 0 },
     );
-  }, [historial]);
-
-  // ─── Summary counts ─────────────────────────────────────────────────────────
-
-  const totalAreas = areaMap.length;
-
-  const realizadas = historial.filter(
-    (a) => obtenerEstadoVisualAuditoria(a) === 'REALIZADA',
-  ).length;
-
-  const pendientes = historial.filter(
-    (a) => {
-      const est = obtenerEstadoVisualAuditoria(a);
-      return est === 'PENDIENTE' || est === 'AUN_NO_INICIA' || est === 'REABIERTA' || est === 'ATRASADA';
-    },
-  ).length;
-
-  const noRealizadas = historial.filter(
-    (a) => obtenerEstadoVisualAuditoria(a) === 'NO_REALIZADA',
-  ).length;
-
-  const periodoTituloLabel = `${MESES[filtroMes - 1].toUpperCase()} ${filtroAnio}`;
-  const labelP1 = 'Primer periodo';
-  const labelP2 = 'Segundo periodo';
+  }, [mesesAgrupados]);
 
   return (
     <section className="space-y-6 pt-4 sm:pt-0">
@@ -329,133 +305,116 @@ export function HistorialAuditoriasPage() {
         ]}
       />
 
-      {/* Filters */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4 w-full">
+      {/* Filtro por año */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4 w-full">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Filtrar por periodo</p>
-          <p className="text-xs sm:text-sm font-black text-slate-900">{periodoTituloLabel}</p>
-        </div>
-
-        <div className="w-full sm:w-auto sm:min-w-[260px]">
-          <SelectorMesNavegacion
-            anio={filtroAnio}
-            mes={filtroMes}
-            onChange={({ anio: newAnio, mes: newMes }) => {
-              const params = new URLSearchParams(searchParams);
-              params.set('anio', String(newAnio));
-              params.set('mes', String(newMes));
-              setSearchParams(params);
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Month header */}
-      {!loading && historial.length > 0 && (
-        <div className="space-y-0.5">
-          <h2 className="text-xl font-black text-slate-900">{periodoTituloLabel}</h2>
-          <p className="text-sm font-semibold text-slate-500">
-            {totalAreas} {totalAreas === 1 ? 'área' : 'áreas'} · {realizadas} realizadas
-            {pendientes > 0 && ` · ${pendientes} pendientes / en curso`}
-            {noRealizadas > 0 && ` · ${noRealizadas} no realizadas`}
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+            Filtrar por año
+          </p>
+          <p className="text-xs sm:text-sm font-black text-slate-900">
+            Historial {filtroAnio}
+            {!loading && mesesAgrupados.length > 0 && (
+              <span className="ml-2 font-semibold text-slate-500">
+                · {resumenAnual.aTiempo + resumenAnual.tarde} realizadas
+                {resumenAnual.tarde > 0 ? ` (${resumenAnual.tarde} tarde)` : ''}
+                {resumenAnual.pendientes > 0 ? ` · ${resumenAnual.pendientes} pendientes` : ''}
+                {resumenAnual.noRealizadas > 0 ? ` · ${resumenAnual.noRealizadas} no realizadas` : ''}
+              </span>
+            )}
           </p>
         </div>
-      )}
+
+        <SelectorAnio
+          anio={filtroAnio}
+          onChange={(nuevoAnio) => {
+            const next = new URLSearchParams();
+            next.set('anio', String(nuevoAnio));
+            setSearchParams(next);
+          }}
+        />
+      </div>
 
       {/* Content */}
       {loading ? (
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
-      ) : historial.length === 0 ? (
+      ) : mesesAgrupados.length === 0 ? (
         <Card className="border-dashed border-slate-300 bg-white/70">
           <CardBody className="py-14 text-center">
             <p className="font-semibold text-slate-500">
-              Sin registros para {MESES[filtroMes - 1].toLowerCase()} {filtroAnio}
+              Sin registros de auditorías para el año {filtroAnio}
             </p>
           </CardBody>
         </Card>
       ) : (
-        <Card className="overflow-hidden border-app-border bg-white shadow-sm">
-          {/* DESKTOP HEADER */}
-          {isDesktop && (
-          <div className="grid grid-cols-[40%_30%_30%] items-center border-b border-app-border bg-slate-50/70 py-3 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
-            <div className="px-6">Área</div>
-            <div className="px-5 text-center">{labelP1}</div>
-            <div className="px-5 text-center">{labelP2}</div>
-          </div>
-          )}
-
-          <div className="divide-y divide-app-border">
-            {areaMap.map(({ nombre, p1, p2 }) => (
-              <div key={nombre}>
-                {/* DESKTOP ROW */}
-                {isDesktop ? (
-                <div className="grid grid-cols-[40%_30%_30%] items-center py-4 transition hover:bg-slate-50/70">
-                  <div className="min-w-0 px-6">
-                    <div className="text-sm font-black uppercase leading-5 text-slate-900">
-                      {nombre}
-                    </div>
-                  </div>
-
-                  <div className="flex min-w-0 justify-center px-5">
-                    <EstadoAuditoriaHistorial
-                      asig={p1}
-                      programado={Boolean(p1)}
-                      periodo={1}
-                      anio={filtroAnio}
-                      mes={filtroMes}
-                      currentUserId={currentUserId}
-                    />
-                  </div>
-
-                  <div className="flex min-w-0 justify-center px-5">
-                    <EstadoAuditoriaHistorial
-                      asig={p2}
-                      programado={Boolean(p2)}
-                      periodo={2}
-                      anio={filtroAnio}
-                      mes={filtroMes}
-                      currentUserId={currentUserId}
-                    />
-                  </div>
-                </div>
-                ) : (
-                /* MOBILE CARD */
-                <div className="space-y-3 p-4 border-b border-slate-100 last:border-0">
-                  <h3 className="text-sm font-black uppercase text-slate-900">{nombre}</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">1er Periodo</p>
-                      <EstadoAuditoriaHistorial
-                        asig={p1}
-                        align="start"
-                        programado={Boolean(p1)}
-                        periodo={1}
-                        anio={filtroAnio}
-                        mes={filtroMes}
-                        currentUserId={currentUserId}
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">2do Periodo</p>
-                      <EstadoAuditoriaHistorial
-                        asig={p2}
-                        align="start"
-                        programado={Boolean(p2)}
-                        periodo={2}
-                        anio={filtroAnio}
-                        mes={filtroMes}
-                        currentUserId={currentUserId}
-                      />
-                    </div>
-                  </div>
-                </div>
-                )}
+        <div className="space-y-8">
+          {mesesAgrupados.map((grupo) => (
+            <div key={grupo.key} className="space-y-3">
+              {/* Month header */}
+              <div className="space-y-0.5 px-1">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900">{grupo.titulo}</h2>
+                <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                  {grupo.resumen.totalAreas} {grupo.resumen.totalAreas === 1 ? 'área' : 'áreas'}
+                  {' · '}
+                  {grupo.resumen.aTiempo} a tiempo
+                  {grupo.resumen.tarde > 0 && ` · ${grupo.resumen.tarde} tarde`}
+                  {grupo.resumen.pendientes > 0 && ` · ${grupo.resumen.pendientes} pendientes`}
+                  {grupo.resumen.noRealizadas > 0 && ` · ${grupo.resumen.noRealizadas} no realizadas`}
+                </p>
               </div>
-            ))}
-          </div>
-        </Card>
+
+              <Card className="overflow-hidden border-app-border bg-white shadow-sm">
+                {/* DESKTOP HEADER */}
+                {isDesktop && (
+                  <div className="grid grid-cols-[40%_30%_30%] items-center border-b border-app-border bg-slate-50/70 py-3 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+                    <div className="px-6">Área</div>
+                    <div className="px-5 text-center">Primer periodo</div>
+                    <div className="px-5 text-center">Segundo periodo</div>
+                  </div>
+                )}
+
+                <div className="divide-y divide-app-border">
+                  {grupo.areas.map(({ nombre, p1, p2 }) => (
+                    <div key={`${grupo.key}-${nombre}`}>
+                      {isDesktop ? (
+                        <div className="grid grid-cols-[40%_30%_30%] items-center py-4 transition hover:bg-slate-50/70">
+                          <div className="min-w-0 px-6">
+                            <div className="text-sm font-black uppercase leading-5 text-slate-900">
+                              {nombre}
+                            </div>
+                          </div>
+
+                          <div className="flex min-w-0 justify-center px-5">
+                            <CeldaPeriodoHistorial asig={p1} currentUserId={currentUserId} />
+                          </div>
+
+                          <div className="flex min-w-0 justify-center px-5">
+                            <CeldaPeriodoHistorial asig={p2} currentUserId={currentUserId} />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-3 p-4">
+                          <h3 className="text-sm font-black uppercase text-slate-900 leading-snug">{nombre}</h3>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="min-w-0 space-y-1">
+                              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">1er Periodo</p>
+                              <CeldaPeriodoHistorial asig={p1} currentUserId={currentUserId} align="start" />
+                            </div>
+                            <div className="min-w-0 space-y-1">
+                              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">2do Periodo</p>
+                              <CeldaPeriodoHistorial asig={p2} currentUserId={currentUserId} align="start" />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );
