@@ -10,12 +10,30 @@ import { obtenerEstadoVisualAuditoria } from '@/features/auditorias/shared/utils
 
 import { EstadoBadge } from '@/features/auditorias/shared/components/estado-badge';
 
+const obtenerTextoAuditor = (auditorEjecutor) => {
+  if (!auditorEjecutor) return null;
+  const etiqueta = auditorEjecutor.etiqueta?.trim();
+  const esHistoricoEtiqueta = etiqueta && /^hist[oó]rico$/i.test(etiqueta);
+  if (etiqueta && !esHistoricoEtiqueta) {
+    return { texto: etiqueta, esDestacado: true };
+  }
+  const nombre = auditorEjecutor.nombre?.trim();
+  if (!nombre) return null;
+  const nombreLimpio = nombre
+    .replace(/\bhist[oó]rico\b/gi, '')
+    .replace(/^[\s\-–—·]+|[\s\-–—·]+$/g, '')
+    .trim();
+  if (!nombreLimpio) return null;
+  return { texto: nombreLimpio, esDestacado: false };
+};
+
 function PeriodoCell({ periodo }) {
   const tienePorcentaje = periodo.porcentaje !== null && periodo.porcentaje !== undefined && periodo.porcentaje !== '';
 
   if (tienePorcentaje) {
     const estado = obtenerEstadoVisualAuditoria(periodo);
     const esTarde = estado === 'REALIZADA_TARDE';
+    const auditorInfo = obtenerTextoAuditor(periodo.auditorEjecutor);
 
     return (
       <td className="px-5 py-3.5 text-center">
@@ -28,15 +46,15 @@ function PeriodoCell({ periodo }) {
               <EstadoBadge estado="REALIZADA_TARDE" className="text-[10px] px-2 py-0" />
             )}
           </div>
-          {(periodo.auditorEjecutor?.etiqueta || periodo.auditorEjecutor?.nombre) && (
+          {auditorInfo && (
             <span
               className={cn(
                 'mt-0.5 block text-[10px] font-medium truncate max-w-[140px]',
-                periodo.auditorEjecutor?.etiqueta ? 'text-amber-700/80' : 'text-slate-400',
+                auditorInfo.esDestacado ? 'text-amber-700/80' : 'text-slate-400',
               )}
-              title={periodo.auditorEjecutor.etiqueta || periodo.auditorEjecutor.nombre}
+              title={auditorInfo.texto}
             >
-              {periodo.auditorEjecutor.etiqueta || periodo.auditorEjecutor.nombre}
+              {auditorInfo.texto}
             </span>
           )}
         </div>

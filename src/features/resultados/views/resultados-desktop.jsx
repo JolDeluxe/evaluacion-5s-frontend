@@ -27,14 +27,14 @@ export function ResultadosDesktop({ vista, data, mes, canViewDetails = true }) {
             </div>
             <Card className="overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[860px] text-left text-sm">
+                <table className="w-full min-w-[860px] table-fixed text-left text-sm">
                   <thead className="border-b border-app-border bg-app-surface-muted/70 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
                     <tr>
-                      <th className="px-5 py-3">Área</th>
-                      <th className="px-5 py-3 text-center">Periodo 1</th>
-                      <th className="px-5 py-3 text-center">Periodo 2</th>
-                      <th className="px-5 py-3 text-center">Resultado mensual</th>
-                      <th className="px-5 py-3 text-right">Detalle</th>
+                      <th className="w-[34%] px-5 py-3">Área</th>
+                      <th className="w-[19%] px-4 py-3 text-center">Periodo 1</th>
+                      <th className="w-[19%] px-4 py-3 text-center">Periodo 2</th>
+                      <th className="w-[16%] px-4 py-3 text-center">Resultado mensual</th>
+                      <th className="w-[12%] px-5 py-3 text-right">Detalle</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-app-border">
@@ -103,14 +103,14 @@ export function ResultadosDesktop({ vista, data, mes, canViewDetails = true }) {
   return (
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full min-w-[860px] table-fixed text-left text-sm">
           <thead className="border-b border-app-border bg-app-surface-muted/70 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
             <tr>
-              <th className="px-5 py-3">Área</th>
-              <th className="px-5 py-3 text-center">Periodo 1</th>
-              <th className="px-5 py-3 text-center">Periodo 2</th>
-              <th className="px-5 py-3 text-center">Resultado mensual</th>
-              <th className="px-5 py-3 text-right">Detalle</th>
+              <th className="w-[34%] px-5 py-3">Área</th>
+              <th className="w-[19%] px-4 py-3 text-center">Periodo 1</th>
+              <th className="w-[19%] px-4 py-3 text-center">Periodo 2</th>
+              <th className="w-[16%] px-4 py-3 text-center">Resultado mensual</th>
+              <th className="w-[12%] px-5 py-3 text-right">Detalle</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-app-border">

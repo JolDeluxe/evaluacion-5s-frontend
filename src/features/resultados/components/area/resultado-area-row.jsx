@@ -9,6 +9,27 @@ import { cn } from '@/utils/cn';
 import { EstadoBadge } from '@/features/auditorias/shared/components/estado-badge';
 import { obtenerEstadoVisualAuditoria } from '@/features/auditorias/shared/utils/estados-auditoria';
 
+const esTextoHistorico = (texto) => {
+  if (!texto) return false;
+  const upper = String(texto).toUpperCase().trim();
+  return upper === 'HISTORICO' || upper === 'HISTÓRICO';
+};
+
+const obtenerTextoAuditor = (auditorEjecutor) => {
+  if (!auditorEjecutor) return null;
+  if (auditorEjecutor.etiqueta && !esTextoHistorico(auditorEjecutor.etiqueta)) {
+    return { texto: auditorEjecutor.etiqueta, esDestacado: true };
+  }
+  const nombre = auditorEjecutor.nombre?.trim();
+  if (!nombre) return null;
+  const nombreLimpio = nombre
+    .replace(/\bhist[oó]rico\b/gi, '')
+    .replace(/^[\s\-–—·]+|[\s\-–—·]+$/g, '')
+    .trim();
+  if (!nombreLimpio) return null;
+  return { texto: nombreLimpio, esDestacado: false };
+};
+
 function PeriodoTextoCell({ periodo, areaId, mes, canViewDetail = true }) {
   const location = useLocation();
   const hasValue = periodo.porcentaje !== null && periodo.porcentaje !== undefined && periodo.porcentaje !== '';
@@ -18,23 +39,27 @@ function PeriodoTextoCell({ periodo, areaId, mes, canViewDetail = true }) {
     const fromLabel = isGeneral ? 'General' : 'Áreas';
     const estadoVisual = obtenerEstadoVisualAuditoria(periodo);
     const esTarde = estadoVisual === 'REALIZADA_TARDE';
+    const auditorInfo = obtenerTextoAuditor(periodo.auditorEjecutor);
 
     return (
-      <td className="px-5 py-3.5 text-center">
-        <div className="flex items-center justify-center gap-2">
-          <div className="flex flex-col items-center">
+      <td className="px-4 py-3.5 text-center align-middle">
+        <div className="flex items-center justify-center gap-1.5">
+          <div className="flex flex-col items-center min-w-0">
             <div className="inline-flex items-center gap-1.5">
-              <span className="text-sm font-black text-slate-800">{formatPercentTrunc(periodo.porcentaje)}</span>
+              <span className="text-sm font-black text-slate-800 whitespace-nowrap">{formatPercentTrunc(periodo.porcentaje)}</span>
               {esTarde && (
                 <EstadoBadge estado="REALIZADA_TARDE" className="text-[10px] px-1.5 py-0" />
               )}
             </div>
-            {periodo.auditorEjecutor?.etiqueta && (
+            {auditorInfo && (
               <span
-                className="mt-0.5 block text-[10px] font-medium text-slate-400 truncate max-w-[130px]"
-                title={periodo.auditorEjecutor.etiqueta}
+                className={cn(
+                  'mt-0.5 block text-[10px] font-medium truncate max-w-[140px]',
+                  auditorInfo.esDestacado ? 'text-amber-700/80' : 'text-slate-400',
+                )}
+                title={auditorInfo.texto}
               >
-                {periodo.auditorEjecutor.etiqueta}
+                {auditorInfo.texto}
               </span>
             )}
           </div>
@@ -50,6 +75,7 @@ function PeriodoTextoCell({ periodo, areaId, mes, canViewDetail = true }) {
               size="sm"
               icon="open_in_new"
               aria-label="Ver resultado"
+              className="shrink-0"
             />
           )}
         </div>
@@ -58,7 +84,7 @@ function PeriodoTextoCell({ periodo, areaId, mes, canViewDetail = true }) {
   }
 
   return (
-    <td className="px-5 py-3.5 text-center">
+    <td className="px-4 py-3.5 text-center align-middle">
       <EstadoBadge estado={periodo} />
     </td>
   );
