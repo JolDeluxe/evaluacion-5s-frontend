@@ -8,6 +8,34 @@ import { ResultadosEmpty } from '@/features/resultados/components/shared/resulta
 import { mapAreasConPosicion } from '@/features/resultados/utils/posicion-areas';
 
 export function ResultadosMobile({ vista, data, mes, canViewDetails = true }) {
+  if (vista === 'areas' && Array.isArray(data?.meses)) {
+    if (data.meses.length === 0) {
+      return <ResultadosEmpty />;
+    }
+
+    return (
+      <div className="space-y-8 pb-16">
+        {data.meses.map((grupo) => (
+          <div key={grupo.mes.clave} className="space-y-3">
+            <div className="space-y-0.5 px-1">
+              <h2 className="text-lg font-black uppercase text-slate-900">
+                {grupo.mes.etiqueta}
+              </h2>
+              <p className="text-xs font-semibold text-slate-500">
+                {grupo.areas.length} {grupo.areas.length === 1 ? 'área' : 'áreas'}
+              </p>
+            </div>
+            <div className="space-y-3">
+              {grupo.areas.map((item) => (
+                <ResultadoAreaCard key={`${grupo.mes.clave}-${item.area.id}`} item={item} mes={grupo.mes.clave} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (!data?.areas?.length) {
     return <ResultadosEmpty />;
   }

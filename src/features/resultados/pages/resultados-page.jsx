@@ -25,11 +25,17 @@ export function ResultadosPage() {
   const canViewGeneral = true;
   const canViewDetails = canViewRestrictedResultSections(user?.rol);
   const activeView = location.pathname.includes('/resultados/general') ? 'general' : 'areas';
+  const isYearlyAreasMode = activeView === 'areas' && !canViewDetails;
   const fallbackMonth = getDefaultMonthKey();
+  const anioActual = new Date().getFullYear();
 
   const tipo = searchParams.get('tipo') || 'mes';
   const mes = normalizeMonthKey(searchParams.get('mes'), fallbackMonth);
   const anioQuery = searchParams.get('anio');
+  const parsedAnioAreas = parseInt(anioQuery || String(anioActual), 10);
+  const anioAreas = Number.isInteger(parsedAnioAreas) && parsedAnioAreas >= 2020 && parsedAnioAreas <= 2100
+    ? parsedAnioAreas
+    : anioActual;
   const trimestreQuery = searchParams.get('trimestre');
   const semestreQuery = searchParams.get('semestre');
 
@@ -40,12 +46,19 @@ export function ResultadosPage() {
       return;
     }
 
+    if (isYearlyAreasMode) {
+      if (searchParams.get('anio') !== String(anioAreas) || searchParams.get('mes')) {
+        setSearchParams({ anio: String(anioAreas) }, { replace: true });
+      }
+      return;
+    }
+
     if (searchParams.get('mes') !== mes) {
       const next = new URLSearchParams(searchParams);
       next.set('mes', mes);
       setSearchParams(next, { replace: true });
     }
-  }, [anio, mes, mesRuta, navigate, searchParams, setSearchParams]);
+  }, [anio, anioAreas, isYearlyAreasMode, mes, mesRuta, navigate, searchParams, setSearchParams]);
 
   const shouldLoadGeneral = activeView === 'general';
   const shouldLoadAreas = activeView !== 'general';
@@ -57,7 +70,11 @@ export function ResultadosPage() {
     semestre: semestreQuery,
     enabled: shouldLoadGeneral,
   });
-  const areasState = useListadoResultadosAreas({ mes, enabled: shouldLoadAreas });
+  const areasState = useListadoResultadosAreas({
+    mes: isYearlyAreasMode ? undefined : mes,
+    anio: isYearlyAreasMode ? anioAreas : undefined,
+    enabled: shouldLoadAreas,
+  });
   const state = activeView === 'general' ? generalState : areasState;
 
   const View = useMemo(() => (isDesktop ? ResultadosDesktop : ResultadosMobile), [isDesktop]);
@@ -65,6 +82,10 @@ export function ResultadosPage() {
   const handleMonthChange = (nextMonth) => {
     const next = normalizeMonthKey(nextMonth, mes);
     setSearchParams({ mes: next });
+  };
+
+  const handleAnioAreasChange = (nextAnio) => {
+    setSearchParams({ anio: String(nextAnio) });
   };
 
   const handleRangoChange = (newParams) => {
@@ -84,6 +105,9 @@ export function ResultadosPage() {
         onMesChange={handleMonthChange}
         activeView={activeView}
         canViewGeneral={canViewGeneral}
+        isYearlyAreasMode={isYearlyAreasMode}
+        anioAreas={anioAreas}
+        onAnioAreasChange={handleAnioAreasChange}
         rangoParams={{ tipo, mes, anio: anioQuery, trimestre: trimestreQuery, semestre: semestreQuery }}
         onRangoChange={handleRangoChange}
         searchParamsStr={searchParams.toString()}

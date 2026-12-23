@@ -8,6 +8,49 @@ import { ResultadosEmpty } from '@/features/resultados/components/shared/resulta
 import { Card } from '@/components/ui/card';
 
 export function ResultadosDesktop({ vista, data, mes, canViewDetails = true }) {
+  if (vista === 'areas' && Array.isArray(data?.meses)) {
+    if (data.meses.length === 0) {
+      return <ResultadosEmpty />;
+    }
+
+    return (
+      <div className="space-y-8">
+        {data.meses.map((grupo) => (
+          <div key={grupo.mes.clave} className="space-y-3">
+            <div className="space-y-0.5 px-1">
+              <h2 className="text-lg sm:text-xl font-black uppercase text-slate-900">
+                {grupo.mes.etiqueta}
+              </h2>
+              <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                {grupo.areas.length} {grupo.areas.length === 1 ? 'área' : 'áreas'}
+              </p>
+            </div>
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] text-left text-sm">
+                  <thead className="border-b border-app-border bg-app-surface-muted/70 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3">Área</th>
+                      <th className="px-5 py-3 text-center">Periodo 1</th>
+                      <th className="px-5 py-3 text-center">Periodo 2</th>
+                      <th className="px-5 py-3 text-center">Resultado mensual</th>
+                      <th className="px-5 py-3 text-right">Detalle</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-app-border">
+                    {grupo.areas.map((item) => (
+                      <ResultadoAreaRow key={`${grupo.mes.clave}-${item.area.id}`} item={item} mes={grupo.mes.clave} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (!data?.areas?.length) {
     return <ResultadosEmpty />;
   }

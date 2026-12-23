@@ -25,8 +25,8 @@ export const resultadosApi = {
     return { filename: finalFilename };
   },
 
-  async obtenerAreas({ mes, tipoArea } = {}) {
-    return unwrap(await apiClient.get(withQuery('/resultados/areas', { mes, tipoArea })));
+  async obtenerAreas({ mes, anio, tipoArea } = {}) {
+    return unwrap(await apiClient.get(withQuery('/resultados/areas', { mes, anio, tipoArea })));
   },
 
   async obtenerArea(areaId, { mes } = {}) {
