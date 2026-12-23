@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { canViewAreaDetail } from '@/features/resultados/utils/resultados-permissions';
 import { formatPeriodLabel } from '@/features/resultados/utils/resultados-format';
-import { getResultadoCenterGlowStyle } from '@/features/resultados/utils/resultado-colors';
+import { getResultadoColor } from '@/features/resultados/utils/resultado-colors';
 import { formatPercentTrunc } from '@/utils/format';
 import { cn } from '@/utils/cn';
 
@@ -30,15 +30,40 @@ function EstadoPeriodoTexto({ periodo }) {
   return <EstadoBadge estado={periodo} />;
 }
 
+const esTextoSistemaOculto = (texto) => {
+  if (!texto) return false;
+  const upper = String(texto).toUpperCase();
+  return (
+    upper.includes('HISTORICO') ||
+    upper.includes('HISTÓRICO') ||
+    upper.includes('POWER BI') ||
+    upper.includes('TALLY')
+  );
+};
+
+const obtenerTextoAuditor = (auditorEjecutor) => {
+  if (!auditorEjecutor) return null;
+  const etiqueta = auditorEjecutor.etiqueta?.trim();
+  if (etiqueta && !esTextoSistemaOculto(etiqueta)) {
+    return { texto: etiqueta, esDestacado: true };
+  }
+  const nombre = auditorEjecutor.nombre?.trim();
+  if (!nombre || esTextoSistemaOculto(nombre)) return null;
+  return { texto: nombre, esDestacado: false };
+};
+
 function ResultadoMensualTag({ value }) {
   const hasValue = value !== null && value !== undefined && value !== '';
 
   if (hasValue) {
-    const style = getResultadoCenterGlowStyle(value);
+    const semaforo = getResultadoColor(value);
     return (
-      <div className="rounded-lg px-3 py-1.5 text-center transition-colors" style={style}>
-        <span className="text-base font-black">{formatPercentTrunc(value)}</span>
-      </div>
+      <span
+        className="text-base font-black"
+        style={semaforo ? { color: semaforo.textColor } : undefined}
+      >
+        {formatPercentTrunc(value)}
+      </span>
     );
   }
 
@@ -82,7 +107,9 @@ export function ResultadoAreaCard({ item, mes, rango }) {
       </div>
 
       <CardBody className="p-3 sm:p-4 space-y-2.5">
-        {tipoRango === 'mes' && (item.periodos || []).map((periodo) => (
+        {tipoRango === 'mes' && (item.periodos || []).map((periodo) => {
+          const auditorInfo = obtenerTextoAuditor(periodo.auditorEjecutor);
+          return (
           <div
             key={periodo.periodo}
             className="flex items-center justify-between gap-2 rounded-lg bg-slate-50/80 px-3 py-2 text-xs border border-slate-100"
@@ -92,15 +119,20 @@ export function ResultadoAreaCard({ item, mes, rango }) {
                 <span className="font-black uppercase text-slate-800">
                   {formatPeriodLabel(periodo.periodo)}
                 </span>
-                {periodo.completado && (
+                {periodo.completado && Number(periodo.hallazgos) > 0 && (
                   <span className="ml-2 text-[10px] font-medium text-slate-400">
-                    {periodo.hallazgos} hallazgos
+                    {periodo.hallazgos} {Number(periodo.hallazgos) === 1 ? 'hallazgo' : 'hallazgos'}
                   </span>
                 )}
               </div>
-              {periodo.auditorEjecutor?.etiqueta && (
-                <span className="block mt-0.5 text-[10px] font-medium text-slate-400 truncate">
-                  {periodo.auditorEjecutor.etiqueta}
+              {auditorInfo && (
+                <span
+                  className={cn(
+                    'block mt-0.5 text-[10px] font-medium truncate',
+                    auditorInfo.esDestacado ? 'text-amber-700/80' : 'text-slate-400',
+                  )}
+                >
+                  {auditorInfo.texto}
                 </span>
               )}
             </div>
@@ -125,7 +157,8 @@ export function ResultadoAreaCard({ item, mes, rango }) {
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {(tipoRango === 'trimestre' || tipoRango === 'semestre') && (
           <div className="grid grid-cols-3 gap-1.5">
