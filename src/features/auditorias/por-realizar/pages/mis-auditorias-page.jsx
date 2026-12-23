@@ -747,14 +747,14 @@ export function MisAuditoriasPage() {
 
     return (
       <div key={key || titulo} className="space-y-4 pt-4 border-t border-slate-200/80">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
+        <div className="flex items-start sm:items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-black text-slate-900">
                 {titulo}
               </h2>
               {esAtrasado && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-100/90 px-2 py-0.5 text-[11px] font-black text-rose-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-100/90 px-2 py-0.5 text-[11px] font-black text-rose-700 whitespace-nowrap shrink-0">
                   <span className="h-1.5 w-1.5 rounded-full bg-rose-600" />
                   Atrasadas
                 </span>
@@ -764,10 +764,10 @@ export function MisAuditoriasPage() {
               {subtitulo}
             </p>
           </div>
-          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+          <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${
             esAtrasado ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'
           }`}>
-            {badgeTexto || `${lista.length} pendientes`}
+            {badgeTexto || `${lista.length} ${lista.length === 1 ? 'pendiente' : 'pendientes'}`}
           </span>
         </div>
 
@@ -1007,7 +1007,7 @@ export function MisAuditoriasPage() {
             key: 'comodin-atrasadas',
             titulo: 'Otras auditorías pendientes',
             subtitulo: 'Auditorías de apoyo atrasadas asignadas a otros usuarios que puedes intervenir.',
-            badgeTexto: `${comodinAtrasadas.length} atrasadas`,
+            badgeTexto: `${comodinAtrasadas.length} ${comodinAtrasadas.length === 1 ? 'atrasada' : 'atrasadas'}`,
             esAtrasado: true,
           })}
 
@@ -1041,7 +1041,7 @@ export function MisAuditoriasPage() {
             key: 'comodin-actuales',
             titulo: 'Otras auditorías pendientes',
             subtitulo: 'Auditorías asignadas a otros usuarios en el periodo actual que puedes apoyar a realizar.',
-            badgeTexto: `${comodinActuales.length} en curso`,
+            badgeTexto: `${comodinActuales.length} ${comodinActuales.length === 1 ? 'pendiente' : 'pendientes'}`,
             esAtrasado: false,
           })}
         </div>
