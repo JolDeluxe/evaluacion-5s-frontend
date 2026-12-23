@@ -10,21 +10,26 @@ import { obtenerEstadoVisualAuditoria } from '@/features/auditorias/shared/utils
 
 import { EstadoBadge } from '@/features/auditorias/shared/components/estado-badge';
 
+const esTextoSistemaOculto = (texto) => {
+  if (!texto) return false;
+  const upper = String(texto).toUpperCase();
+  return (
+    upper.includes('HISTORICO') ||
+    upper.includes('HISTÓRICO') ||
+    upper.includes('POWER BI') ||
+    upper.includes('TALLY')
+  );
+};
+
 const obtenerTextoAuditor = (auditorEjecutor) => {
   if (!auditorEjecutor) return null;
   const etiqueta = auditorEjecutor.etiqueta?.trim();
-  const esHistoricoEtiqueta = etiqueta && /^hist[oó]rico$/i.test(etiqueta);
-  if (etiqueta && !esHistoricoEtiqueta) {
+  if (etiqueta && !esTextoSistemaOculto(etiqueta)) {
     return { texto: etiqueta, esDestacado: true };
   }
   const nombre = auditorEjecutor.nombre?.trim();
-  if (!nombre) return null;
-  const nombreLimpio = nombre
-    .replace(/\bhist[oó]rico\b/gi, '')
-    .replace(/^[\s\-–—·]+|[\s\-–—·]+$/g, '')
-    .trim();
-  if (!nombreLimpio) return null;
-  return { texto: nombreLimpio, esDestacado: false };
+  if (!nombre || esTextoSistemaOculto(nombre)) return null;
+  return { texto: nombre, esDestacado: false };
 };
 
 function PeriodoCell({ periodo }) {

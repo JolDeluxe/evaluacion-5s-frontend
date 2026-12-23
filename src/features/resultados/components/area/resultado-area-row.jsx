@@ -9,25 +9,26 @@ import { cn } from '@/utils/cn';
 import { EstadoBadge } from '@/features/auditorias/shared/components/estado-badge';
 import { obtenerEstadoVisualAuditoria } from '@/features/auditorias/shared/utils/estados-auditoria';
 
-const esTextoHistorico = (texto) => {
+const esTextoSistemaOculto = (texto) => {
   if (!texto) return false;
-  const upper = String(texto).toUpperCase().trim();
-  return upper === 'HISTORICO' || upper === 'HISTÓRICO';
+  const upper = String(texto).toUpperCase();
+  return (
+    upper.includes('HISTORICO') ||
+    upper.includes('HISTÓRICO') ||
+    upper.includes('POWER BI') ||
+    upper.includes('TALLY')
+  );
 };
 
 const obtenerTextoAuditor = (auditorEjecutor) => {
   if (!auditorEjecutor) return null;
-  if (auditorEjecutor.etiqueta && !esTextoHistorico(auditorEjecutor.etiqueta)) {
-    return { texto: auditorEjecutor.etiqueta, esDestacado: true };
+  const etiqueta = auditorEjecutor.etiqueta?.trim();
+  if (etiqueta && !esTextoSistemaOculto(etiqueta)) {
+    return { texto: etiqueta, esDestacado: true };
   }
   const nombre = auditorEjecutor.nombre?.trim();
-  if (!nombre) return null;
-  const nombreLimpio = nombre
-    .replace(/\bhist[oó]rico\b/gi, '')
-    .replace(/^[\s\-–—·]+|[\s\-–—·]+$/g, '')
-    .trim();
-  if (!nombreLimpio) return null;
-  return { texto: nombreLimpio, esDestacado: false };
+  if (!nombre || esTextoSistemaOculto(nombre)) return null;
+  return { texto: nombre, esDestacado: false };
 };
 
 function PeriodoTextoCell({ periodo, areaId, mes, canViewDetail = true }) {
