@@ -40,7 +40,7 @@ function PeorBlock({ label, data, mostrarResultado, mensaje }) {
   );
 }
 
-export function PeoresDelMes({ peoresPorTipo = {}, mostrarResultado = false, mensaje, titulo = 'Peores del mes' }) {
+export function PeoresDelMes({ peoresPorTipo = {}, mostrarResultado = false, mensaje, titulo = 'Más bajos del mes' }) {
   const adminData = peoresPorTipo?.administrativo;
   const operData = peoresPorTipo?.operativo;
   const esBasadoEnDisponibles = Boolean(

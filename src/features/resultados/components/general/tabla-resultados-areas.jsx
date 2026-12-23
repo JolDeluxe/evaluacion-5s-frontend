@@ -28,12 +28,15 @@ function PeriodoCell({ periodo }) {
               <EstadoBadge estado="REALIZADA_TARDE" className="text-[10px] px-2 py-0" />
             )}
           </div>
-          {periodo.auditorEjecutor?.etiqueta && (
+          {(periodo.auditorEjecutor?.etiqueta || periodo.auditorEjecutor?.nombre) && (
             <span
-              className="mt-0.5 block text-[10px] font-medium text-slate-400 truncate max-w-[130px]"
-              title={periodo.auditorEjecutor.etiqueta}
+              className={cn(
+                'mt-0.5 block text-[10px] font-medium truncate max-w-[140px]',
+                periodo.auditorEjecutor?.etiqueta ? 'text-amber-700/80' : 'text-slate-400',
+              )}
+              title={periodo.auditorEjecutor.etiqueta || periodo.auditorEjecutor.nombre}
             >
-              {periodo.auditorEjecutor.etiqueta}
+              {periodo.auditorEjecutor.etiqueta || periodo.auditorEjecutor.nombre}
             </span>
           )}
         </div>
@@ -164,9 +167,9 @@ export function TablaResultadosAreas({ areas = [], rango }) {
 
   return (
     <Card className="overflow-hidden shadow-sm">
-      <div className="max-h-[600px] overflow-y-auto overflow-x-auto">
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[860px] text-left text-sm border-collapse">
-          <thead className="sticky top-0 z-10 border-b border-app-border bg-slate-100/95 backdrop-blur text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+          <thead className="border-b border-app-border bg-slate-100/95 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
             <tr>
               <th className="w-12 px-4 py-3 text-center">#</th>
               <th className="px-5 py-3">Área</th>

@@ -16,10 +16,10 @@ export function ResultadosDesktop({ vista, data, mes, canViewDetails = true }) {
     const estadoGeneral = data?.estadoRango ?? data?.estadoMes;
     const tipoRango = data?.rango?.tipo || 'mes';
     const titulosMap = {
-      mes: { ganadores: 'Ganadores del mes', peores: 'Peores del mes' },
-      trimestre: { ganadores: 'Ganadores del trimestre', peores: 'Peores del trimestre' },
-      semestre: { ganadores: 'Ganadores del semestre', peores: 'Peores del semestre' },
-      anio: { ganadores: 'Ganadores del año', peores: 'Peores del año' },
+      mes: { ganadores: 'Ganadores del mes', peores: 'Más bajos del mes' },
+      trimestre: { ganadores: 'Ganadores del trimestre', peores: 'Más bajos del trimestre' },
+      semestre: { ganadores: 'Ganadores del semestre', peores: 'Más bajos del semestre' },
+      anio: { ganadores: 'Ganadores del año', peores: 'Más bajos del año' },
     };
     const titulos = titulosMap[tipoRango] || titulosMap.mes;
 
@@ -51,7 +51,7 @@ export function ResultadosDesktop({ vista, data, mes, canViewDetails = true }) {
 
         {/* 5. PREGUNTAS CON MAYOR INCIDENCIA (Solo administradores) */}
         {canViewDetails && (
-          <TopIncidencias incidenciasPorTipo={data.incidenciasPorTipo} />
+          <TopIncidencias incidenciasPorTipo={data.incidenciasPorTipo} rango={data.rango} />
         )}
       </div>
     );
