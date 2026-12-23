@@ -7,6 +7,39 @@ import { getResultadoHeatmapStyle } from '@/features/resultados/utils/resultado-
 import { formatPercentTrunc } from '@/utils/format';
 import { cn } from '@/utils/cn';
 
+const getEstadoCorte = (corte) => corte?.chip || corte?.estadoChip || 'NO_APLICA';
+const esIncompletoCorte = (estado) => estado === 'PENDIENTE' || estado === 'NO_REALIZADA';
+const getScoreCorte = (corte) => {
+  const raw = corte?.calificacion !== undefined ? corte.calificacion : corte?.porcentaje;
+  if (raw === null || raw === undefined || Number.isNaN(Number(raw))) return null;
+  return Number(raw);
+};
+const getGrupoCumplimiento = (fila) => {
+  const estadoP1 = getEstadoCorte(fila.p1);
+  const estadoP2 = getEstadoCorte(fila.p2);
+  if (esIncompletoCorte(estadoP1)) return 0;
+  if (esIncompletoCorte(estadoP2)) return 1;
+  return 2;
+};
+
+const compararFilasCumplimiento = (a, b) => {
+  const grupoA = getGrupoCumplimiento(a);
+  const grupoB = getGrupoCumplimiento(b);
+  if (grupoA !== grupoB) return grupoA - grupoB;
+
+  if (grupoA === 1) {
+    const scoreP1A = getScoreCorte(a.p1) ?? -1;
+    const scoreP1B = getScoreCorte(b.p1) ?? -1;
+    if (scoreP1B !== scoreP1A) return scoreP1B - scoreP1A;
+  } else if (grupoA === 2) {
+    const resA = a.resultadoMensual !== null && a.resultadoMensual !== undefined ? Number(a.resultadoMensual) : -1;
+    const resB = b.resultadoMensual !== null && b.resultadoMensual !== undefined ? Number(b.resultadoMensual) : -1;
+    if (resB !== resA) return resB - resA;
+  }
+
+  return (a.nombreArea || '').localeCompare(b.nombreArea || '', 'es');
+};
+
 export function CumplimientosTable({
   filas = [],
   busqueda: busquedaProp,
@@ -25,23 +58,25 @@ export function CumplimientosTable({
   const setFiltroTipo = onFiltroTipoChange || setFiltroTipoLocal;
 
   const filasFiltradas = useMemo(() => {
-    return filas.filter((fila) => {
-      const matchTipo =
-        filtroTipo === 'TODAS' ||
-        filtroTipo === '' ||
-        fila.tipoArea?.toUpperCase() === filtroTipo?.toUpperCase();
-      if (!matchTipo) return false;
+    return filas
+      .filter((fila) => {
+        const matchTipo =
+          filtroTipo === 'TODAS' ||
+          filtroTipo === '' ||
+          fila.tipoArea?.toUpperCase() === filtroTipo?.toUpperCase();
+        if (!matchTipo) return false;
 
-      if (!busqueda?.trim()) return true;
-      const q = busqueda.toLowerCase().trim();
-      const area = fila.nombreArea?.toLowerCase() || '';
-      const codigo = fila.codigoArea?.toLowerCase() || '';
-      const auditor = fila.auditorAsignado?.nombre?.toLowerCase() || '';
-      const resp = fila.responsableCumplimiento?.nombre?.toLowerCase() || '';
-      const prop = (fila.propietarios || []).some((p) => p.nombre?.toLowerCase().includes(q));
+        if (!busqueda?.trim()) return true;
+        const q = busqueda.toLowerCase().trim();
+        const area = fila.nombreArea?.toLowerCase() || '';
+        const codigo = fila.codigoArea?.toLowerCase() || '';
+        const auditor = fila.auditorAsignado?.nombre?.toLowerCase() || '';
+        const resp = fila.responsableCumplimiento?.nombre?.toLowerCase() || '';
+        const prop = (fila.propietarios || []).some((p) => p.nombre?.toLowerCase().includes(q));
 
-      return area.includes(q) || codigo.includes(q) || auditor.includes(q) || resp.includes(q) || prop;
-    });
+        return area.includes(q) || codigo.includes(q) || auditor.includes(q) || resp.includes(q) || prop;
+      })
+      .sort(compararFilasCumplimiento);
   }, [filas, busqueda, filtroTipo]);
 
   // Solo mostrar barra de filtros interna si el padre NO controla los filtros

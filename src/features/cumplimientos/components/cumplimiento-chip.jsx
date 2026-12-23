@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/utils/cn';
-import { formatPercentTrunc } from '@/utils/format';
+import { formatFechaHora, formatPercentTrunc } from '@/utils/format';
 
 const CONFIG_CHIP = {
   A_TIEMPO: {
@@ -37,6 +37,10 @@ export function CumplimientoChip({ corteInfo }) {
 
   const estado = corteInfo.chip || corteInfo.estadoChip;
   const calificacion = corteInfo.calificacion !== undefined ? corteInfo.calificacion : corteInfo.porcentaje;
+  const fechaRealizacion = corteInfo.fechaRealizacion ?? corteInfo.verificadoEn ?? corteInfo.finalizadoEn ?? null;
+  const fechaTexto = estado !== 'PENDIENTE' && estado !== 'NO_REALIZADA' && estado !== 'NO_APLICA'
+    ? formatFechaHora(fechaRealizacion)
+    : null;
   const ejecutor = corteInfo.ejecutadoPor || corteInfo.ejecutorReal;
   const esApoyoEjecutor = Boolean(corteInfo.esComodin || corteInfo.esApoyo || ejecutor?.esComodin || ejecutor?.esApoyo);
   const nombreEjecutor = ejecutor?.nombre;
@@ -79,6 +83,11 @@ export function CumplimientoChip({ corteInfo }) {
           </span>
         )}
       </span>
+      {fechaTexto && (
+        <span className="text-[10px] font-medium text-slate-400 leading-none whitespace-nowrap">
+          {fechaTexto}
+        </span>
+      )}
     </div>
   );
 }
